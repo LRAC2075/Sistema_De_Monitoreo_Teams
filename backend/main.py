@@ -6,7 +6,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
-from app.api.routes import dev, ws
+from app.api.routes import dev, meetings, ws
+from app.services.seed import seed_dev_meetings
 from app.config import settings
 from app.services.orchestrator import Orchestrator
 
@@ -23,6 +24,10 @@ async def lifespan(app: FastAPI):
     await redis.ping()
     app.state.redis = redis
     logger.info("Redis connected")
+
+    # Seed de datos de prueba (idempotente)
+    if settings.DEV_MODE:
+        await seed_dev_meetings()
 
     orchestrator = Orchestrator(redis, threshold_seconds=settings.SILENCE_THRESHOLD_SECONDS)
     await orchestrator.start()
@@ -48,7 +53,7 @@ app.add_middleware(
 
 app.include_router(ws.router)
 app.include_router(dev.router)
-
+app.include_router(meetings.router)
 
 @app.get("/")
 def root():

@@ -3,4 +3,7 @@ fastapi
 uvicorn[standard]
 redis
 pydantic-settings
-pytest
+sqlalchemy[asyncio]
+asyncpg
+psycopg2-binary
+alembic

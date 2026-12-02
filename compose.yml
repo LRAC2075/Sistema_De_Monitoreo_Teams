@@ -8,6 +8,8 @@ services:
       - ./backend:/app
     environment:
       - DATABASE_URL=postgresql://user:password@db:5432/transcripts
+      - ALEMBIC_DATABASE_URL=postgresql://user:password@db:5432/transcripts
+      - REDIS_URL=redis://redis:6379/0
     depends_on:
       - db
       - redis
