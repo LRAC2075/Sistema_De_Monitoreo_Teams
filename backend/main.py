@@ -1,10 +1,43 @@
-# backend/main.py
+# main.py
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from redis.asyncio import Redis
 
-app = FastAPI(title="Sistema de Monitoreo Teams")
+from app.api.routes import dev, ws
+from app.config import settings
+from app.services.orchestrator import Orchestrator
 
-# Permite que el frontend (en otro puerto) consuma la API
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    redis = Redis.from_url(settings.REDIS_URL, decode_responses=True)
+    await redis.ping()
+    app.state.redis = redis
+    logger.info("Redis connected")
+
+    orchestrator = Orchestrator(redis, threshold_seconds=settings.SILENCE_THRESHOLD_SECONDS)
+    await orchestrator.start()
+    app.state.orchestrator = orchestrator
+
+    try:
+        yield
+    finally:
+        await orchestrator.stop()
+        await redis.aclose()
+        logger.info("Shutdown complete")
+
+
+app = FastAPI(title="Sistema de Monitoreo Teams", lifespan=lifespan)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -13,9 +46,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(ws.router)
+app.include_router(dev.router)
+
+
 @app.get("/")
 def root():
     return {"status": "ok", "service": "backend"}
+
 
 @app.get("/health")
 def health():

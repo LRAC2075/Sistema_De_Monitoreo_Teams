@@ -3,3 +3,4 @@ fastapi
 uvicorn[standard]
 redis
 pydantic-settings
+pytest

@@ -5,6 +5,8 @@ from app.models.transcript import DeadTimeEvent, TranscriptSegment
 
 
 class SilenceDetector:
+    """Detecta silencios comparando el audio_capture_time entre segmentos."""
+
     def __init__(self, threshold_seconds: float = 30.0):
         self.threshold = threshold_seconds
         self._last_timestamp: dict[str, datetime] = {}
@@ -28,3 +30,7 @@ class SilenceDetector:
 
         self._last_timestamp[meeting_id] = segment.audio_capture_time
         return event
+
+    def reset(self, meeting_id: str)-> None:
+        """Limpia el estado de una reunión (útil al finalizar la clase)."""
+        self._last_timestamp.pop(meeting_id, None)
