@@ -1,10 +1,10 @@
 # backend/app/api/routes/meetings.py
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -84,3 +84,109 @@ async def list_dead_times(
         .limit(limit)
     )
     return result.scalars().all()
+
+# app/api/routes/meetings.py (añadir después de los otros modelos)
+
+class MeetingSummaryOut(BaseModel):
+    id: uuid.UUID
+    workiq_meeting_id: str | None
+    nrc: str
+    teacher_name: str
+    course_name: str | None
+    status: MeetingStatus
+    scheduled_start: datetime
+    scheduled_end: datetime
+    segment_count: int
+    dead_time_count: int
+    total_silence_seconds: float
+    last_segment_at: datetime | None
+    last_speaker: str | None
+    last_text: str | None
+    seconds_since_last_segment: float | None
+    is_silent_now: bool
+
+
+@router.get("/summary", response_model=list[MeetingSummaryOut])
+async def meetings_summary(
+    db: AsyncSession = Depends(get_db),
+    silence_threshold_seconds: float = 30.0,
+):
+    """Resumen agregado por reunión para el grid del dashboard."""
+    # 1. Reuniones
+    meetings_result = await db.execute(select(Meeting).order_by(Meeting.nrc))
+    meetings = meetings_result.scalars().all()
+
+    if not meetings:
+        return []
+
+    # 2. Agregados de segmentos y silencios
+    seg_agg_result = await db.execute(
+        select(
+            TranscriptSegmentDB.meeting_id,
+            func.count(TranscriptSegmentDB.id).label("seg_count"),
+        ).group_by(TranscriptSegmentDB.meeting_id)
+    )
+    seg_counts = {row.meeting_id: row.seg_count for row in seg_agg_result}
+
+    dead_agg_result = await db.execute(
+        select(
+            DeadTimeEventDB.meeting_id,
+            func.count(DeadTimeEventDB.id).label("dead_count"),
+            func.coalesce(func.sum(DeadTimeEventDB.duration_seconds), 0.0).label("total_silence"),
+        ).group_by(DeadTimeEventDB.meeting_id)
+    )
+    dead_stats = {
+        row.meeting_id: (row.dead_count, float(row.total_silence))
+        for row in dead_agg_result
+    }
+
+    # 3. Último segmento por reunión (PostgreSQL DISTINCT ON)
+    last_seg_result = await db.execute(
+        select(TranscriptSegmentDB)
+        .distinct(TranscriptSegmentDB.meeting_id)
+        .order_by(
+            TranscriptSegmentDB.meeting_id,
+            TranscriptSegmentDB.audio_capture_time.desc(),
+        )
+    )
+    last_segments = {seg.meeting_id: seg for seg in last_seg_result.scalars()}
+
+    now = datetime.now(timezone.utc)
+    summaries: list[MeetingSummaryOut] = []
+    for m in meetings:
+        seg_count = seg_counts.get(m.id, 0)
+        dead_count, total_silence = dead_stats.get(m.id, (0, 0.0))
+        last_seg = last_segments.get(m.id)
+
+        seconds_since = None
+        is_silent_now = False
+        if last_seg is not None:
+            seconds_since = (now - last_seg.audio_capture_time).total_seconds()
+            # Solo marcamos silencio si la reunión está activa y el umbral se supera
+            is_silent_now = (
+                m.status == MeetingStatus.ACTIVE
+                and seconds_since >= silence_threshold_seconds
+            )
+
+        summaries.append(
+            MeetingSummaryOut(
+                id=m.id,
+                workiq_meeting_id=m.workiq_meeting_id,
+                nrc=m.nrc,
+                teacher_name=m.teacher_name,
+                course_name=m.course_name,
+                status=m.status,
+                scheduled_start=m.scheduled_start,
+                scheduled_end=m.scheduled_end,
+                segment_count=seg_count,
+                dead_time_count=dead_count,
+                total_silence_seconds=total_silence,
+                last_segment_at=last_seg.audio_capture_time if last_seg else None,
+                last_speaker=last_seg.speaker_name if last_seg else None,
+                last_text=last_seg.text if last_seg else None,
+                seconds_since_last_segment=seconds_since,
+                is_silent_now=is_silent_now,
+            )
+        )
+
+    return summaries
