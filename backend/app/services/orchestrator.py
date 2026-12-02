@@ -73,3 +73,8 @@ class Orchestrator:
             f"events:{meeting_id}",
             json.dumps({"type": "segment", "data": segment.model_dump(mode="json")}),
         )
+
+    async def reset_meeting(self, meeting_id: str) -> None:
+        """Limpia el estado del detector para una reunión (al iniciar sesión)."""
+        self.detector.reset(meeting_id)
+        logger.info("Detector reset for %s", meeting_id)

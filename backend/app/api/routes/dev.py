@@ -1,4 +1,3 @@
-# app/api/routes/dev.py
 import asyncio
 
 from fastapi import APIRouter, HTTPException, Request
@@ -7,7 +6,6 @@ from app.config import settings
 from app.services.mock_generator import generate_meeting_stream
 
 router = APIRouter(prefix="/api/dev", tags=["dev"])
-
 
 @router.post("/start-mock/{meeting_id}")
 async def start_mock(
@@ -19,6 +17,10 @@ async def start_mock(
 ):
     if not settings.DEV_MODE:
         raise HTTPException(status_code=403, detail="Only available in DEV_MODE")
+
+    # Limpia el estado del detector para que el primer segmento
+    # no se compare con el de una sesión anterior.
+    request.app.state.orchestrator.reset_meeting(meeting_id)
 
     redis = request.app.state.redis
     asyncio.create_task(
