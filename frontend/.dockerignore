@@ -1,0 +1,7 @@
+# frontend/.dockerignore
+node_modules
+package-lock.json
+dist
+.env
+.env.*
+.vite

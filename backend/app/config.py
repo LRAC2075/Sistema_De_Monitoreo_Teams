@@ -1,0 +1,15 @@
+# backend/app/config.py
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    DEV_MODE: bool = True
+    JWT_AUDIENCE: str = ""
+    JWT_ISSUER: str = ""
+    DATABASE_URL: str = "postgresql://user:password@db:5432/transcripts"
+    REDIS_URL: str = "redis://redis:6379/0"
+
+    class Config:
+        env_file = ".env"
+
+settings = Settings()
