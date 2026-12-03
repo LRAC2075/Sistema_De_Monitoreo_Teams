@@ -28,11 +28,12 @@ async def generate_meeting_stream(
     redis: Redis,
     meeting_id: str,
     nrc: str,
+    teacher_name: str = "Prof. Demo",  # ← parámetro nuevo
     total_segments: int = 12,
     fast: bool = True,
 ) -> None:
     """Simula el stream SSE de Work IQ para una reunión."""
-    logger.info("Mock stream START for %s (nrc=%s)", meeting_id, nrc)
+    logger.info("Mock stream START for %s (nrc=%s, teacher=%s)", meeting_id, nrc, teacher_name)
     try:
         for i in range(total_segments):
             pause = random.uniform(1, 2) if fast else random.uniform(3, 8)
@@ -42,8 +43,8 @@ async def generate_meeting_stream(
             segment = {
                 "meeting_id": meeting_id,
                 "segment_id": str(uuid4()),
-                "speaker_id": "teacher-001",
-                "speaker_name": "Prof. Demo",
+                "speaker_id": f"teacher-{nrc}",
+                "speaker_name": teacher_name,  # ← usar el nombre correcto
                 "text": random.choice(MOCK_SPEECHES),
                 "audio_capture_time": now,
                 "received_at": now,

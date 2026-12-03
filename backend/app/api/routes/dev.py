@@ -1,11 +1,17 @@
+# app/api/routes/dev.py
 import asyncio
+import uuid
 
 from fastapi import APIRouter, HTTPException, Request
+from sqlalchemy import select
 
 from app.config import settings
+from app.db.session import AsyncSessionLocal
+from app.models.meeting import Meeting
 from app.services.mock_generator import generate_meeting_stream
 
 router = APIRouter(prefix="/api/dev", tags=["dev"])
+
 
 @router.post("/start-mock/{meeting_id}")
 async def start_mock(
@@ -18,8 +24,16 @@ async def start_mock(
     if not settings.DEV_MODE:
         raise HTTPException(status_code=403, detail="Only available in DEV_MODE")
 
-    # Limpia el estado del detector para que el primer segmento
-    # no se compare con el de una sesión anterior.
+    # Buscar el teacher_name real de la BD
+    teacher_name = "Prof. Demo"
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(
+            select(Meeting.teacher_name).where(Meeting.workiq_meeting_id == meeting_id)
+        )
+        found = result.scalar_one_or_none()
+        if found:
+            teacher_name = found
+
     request.app.state.orchestrator.reset_meeting(meeting_id)
 
     redis = request.app.state.redis
@@ -28,9 +42,10 @@ async def start_mock(
             redis,
             meeting_id=meeting_id,
             nrc=nrc,
+            teacher_name=teacher_name,
             total_segments=total_segments,
             fast=fast,
         ),
         name=f"mock-{meeting_id}",
     )
-    return {"status": "started", "meeting_id": meeting_id, "nrc": nrc}
+    return {"status": "started", "meeting_id": meeting_id, "nrc": nrc, "teacher_name": teacher_name}

@@ -31,6 +31,7 @@ class MeetingOut(BaseModel):
 
 class SegmentOut(BaseModel):
     id: uuid.UUID
+    external_segment_id: str | None
     speaker_name: str
     text: str
     audio_capture_time: datetime
@@ -190,3 +191,32 @@ async def meetings_summary(
         )
 
     return summaries
+
+class MeetingHistoryOut(BaseModel):
+    segments: list[SegmentOut]
+    dead_times: list[DeadTimeOut]
+
+
+@router.get("/{meeting_id}/history", response_model=MeetingHistoryOut)
+async def meeting_history(
+    meeting_id: uuid.UUID,
+    limit: int = 1000,
+    db: AsyncSession = Depends(get_db),
+):
+    """Histórico completo (segmentos + silencios) en orden cronológico ascendente."""
+    seg_result = await db.execute(
+        select(TranscriptSegmentDB)
+        .where(TranscriptSegmentDB.meeting_id == meeting_id)
+        .order_by(TranscriptSegmentDB.audio_capture_time.asc())
+        .limit(limit)
+    )
+    dead_result = await db.execute(
+        select(DeadTimeEventDB)
+        .where(DeadTimeEventDB.meeting_id == meeting_id)
+        .order_by(DeadTimeEventDB.start.asc())
+        .limit(limit)
+    )
+    return MeetingHistoryOut(
+        segments=[SegmentOut.model_validate(s) for s in seg_result.scalars()],
+        dead_times=[DeadTimeOut.model_validate(d) for d in dead_result.scalars()],
+    )
