@@ -449,3 +449,196 @@ button.primary:hover {
   .detail-stats { grid-template-columns: repeat(2, 1fr); }
   .detail-panel { padding: 20px; }
 }
+
+/* Rúbrica */
+.rubric-container { padding-top: 8px; }
+
+.rubric-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: linear-gradient(135deg, #eff6ff, #f8fafc);
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.rubric-title {
+  font-weight: 700;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.rubric-version {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 500;
+  margin-left: 6px;
+  padding: 2px 6px;
+  background: #e2e8f0;
+  border-radius: 6px;
+}
+
+.rubric-subtitle {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+.rubric-score-badge {
+  text-align: right;
+}
+
+.rubric-score-value {
+  font-size: 26px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -1px;
+}
+
+.rubric-score-value span {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.rubric-score-level {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  display: inline-block;
+  margin-top: 4px;
+}
+
+.rubric-score-level.level-excelente { background: #dcfce7; color: #166534; }
+.rubric-score-level.level-bueno { background: #dbeafe; color: #1e40af; }
+.rubric-score-level.level-aceptable { background: #fef3c7; color: #92400e; }
+.rubric-score-level.level-insuficiente { background: #fed7aa; color: #9a3412; }
+.rubric-score-level.level-deficiente { background: #fee2e2; color: #991b1b; }
+
+.rubric-edit-btn {
+  margin-bottom: 16px;
+  padding: 8px 14px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.rubric-criterion {
+  padding: 14px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.rubric-criterion-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.rubric-criterion-order {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rubric-criterion-desc {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.rubric-criterion-points {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  padding: 2px 8px;
+  background: #f1f5f9;
+  border-radius: 6px;
+}
+
+.rubric-levels {
+  display: flex;
+  gap: 6px;
+  padding-left: 34px;
+  flex-wrap: wrap;
+}
+
+.rubric-level-btn {
+  flex: 1;
+  min-width: 110px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.rubric-level-btn:hover:not(:disabled) { background: #f8fafc; }
+.rubric-level-btn.selected { color: #fff; font-weight: 600; }
+.rubric-level-btn:disabled { cursor: not-allowed; opacity: 0.85; }
+
+.rubric-qualitative {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.rubric-qualitative label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.rubric-qualitative textarea {
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  resize: vertical;
+  color: #0f172a;
+}
+
+.rubric-qualitative textarea:disabled { background: #f8fafc; color: #475569; }
+
+.rubric-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.rubric-qualitative input[type="text"] {
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #0f172a;
+}

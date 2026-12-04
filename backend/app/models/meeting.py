@@ -3,7 +3,8 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum as SAEnum, String, func
+from sqlalchemy import DateTime, String, func
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -75,5 +76,5 @@ class Meeting(Base):
 
 
 # Imports al final para evitar ciclos
-from app.models.transcript_db import TranscriptSegmentDB  # noqa: E402
 from app.models.dead_time_db import DeadTimeEventDB  # noqa: E402
+from app.models.transcript_db import TranscriptSegmentDB  # noqa: E402

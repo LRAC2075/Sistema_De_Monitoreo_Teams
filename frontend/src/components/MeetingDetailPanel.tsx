@@ -2,10 +2,11 @@
 import { useMemo, useState } from "react";
 import { useMeetingDetail } from "../hooks/useMeetingDetail";
 import type { MeetingSummary } from "../types/meeting";
+import { RubricTab } from "./RubricTab";
 import { SilenceDistribution } from "./SilenceDistribution";
 import { StatCard } from "./StatCard";
 
-type Tab = "all" | "segments" | "silences";
+type Tab = "all" | "segments" | "silences" | "rubric";
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString("es-PE", { hour12: false });
@@ -32,7 +33,7 @@ export function MeetingDetailPanel({ meeting, onClose }: Props) {
     externalMeetingId: meetingId ?? "",
   });
 
-  // 1. Filtrar el timeline a la ventana de la reunión
+  // Filtra el timeline a la ventana programada de la reunión
   const sessionTimeline = useMemo(() => {
     const start = new Date(meeting.scheduled_start).getTime();
     const end = new Date(meeting.scheduled_end).getTime();
@@ -42,20 +43,19 @@ export function MeetingDetailPanel({ meeting, onClose }: Props) {
     });
   }, [timeline, meeting.scheduled_start, meeting.scheduled_end]);
 
-  // 2. Duración real de la sesión (solo eventos dentro de la ventana)
+  // Duración real de la sesión (solo eventos dentro de la ventana)
   const durationSeconds = useMemo(() => {
     if (sessionTimeline.length >= 2) {
       const first = new Date(sessionTimeline[0].at).getTime();
       const last = new Date(sessionTimeline[sessionTimeline.length - 1].at).getTime();
       return Math.max((last - first) / 1000, 1);
     }
-    // Fallback: duración programada
     const start = new Date(meeting.scheduled_start).getTime();
     const end = new Date(meeting.scheduled_end).getTime();
     return Math.max((end - start) / 1000, 0);
   }, [sessionTimeline, meeting.scheduled_start, meeting.scheduled_end]);
 
-  // 3. Filtrar según la pestaña activa sobre sessionTimeline
+  // Filtrar según la pestaña activa sobre sessionTimeline
   const filteredTimeline = useMemo(() => {
     if (tab === "segments") return sessionTimeline.filter((i) => i.kind === "segment");
     if (tab === "silences") return sessionTimeline.filter((i) => i.kind === "dead_time");
@@ -132,48 +132,63 @@ export function MeetingDetailPanel({ meeting, onClose }: Props) {
           <button className={tab === "silences" ? "active" : ""} onClick={() => setTab("silences")}>
             Silencios ({deadTimes.length})
           </button>
+          <button className={tab === "rubric" ? "active" : ""} onClick={() => setTab("rubric")}>
+            Rúbrica
+          </button>
         </div>
 
-        {/* Timeline */}
-        <div className="timeline">
-          {loading && (
-            <div className="timeline-empty">Cargando histórico...</div>
-          )}
-          {!loading && filteredTimeline.length === 0 && (
-            <div className="timeline-empty">
-              Sin eventos todavía. Inicia un mock para ver datos en vivo.
-            </div>
-          )}
-          {filteredTimeline.map((item, idx) =>
-            item.kind === "segment" ? (
-              <div key={`s-${item.data.key}`} className="timeline-item timeline-segment" style={{ animationDelay: `${idx * 15}ms` }}>
-                <div className="timeline-marker" />
-                <div className="timeline-body">
-                  <div className="timeline-meta">
-                    <strong>{item.data.speaker_name}</strong>
-                    <span>{formatTime(item.data.audio_capture_time)}</span>
-                  </div>
-                  <div className="timeline-text">{item.data.text}</div>
-                </div>
+        {/* Cuerpo condicional */}
+        {tab === "rubric" ? (
+          <RubricTab meetingUuid={meeting.id} />
+        ) : (
+          <div className="timeline">
+            {loading && (
+              <div className="timeline-empty">Cargando histórico...</div>
+            )}
+            {!loading && filteredTimeline.length === 0 && (
+              <div className="timeline-empty">
+                Sin eventos todavía. Inicia un mock para ver datos en vivo.
               </div>
-            ) : (
-              <div key={`d-${item.data.key}`} className="timeline-item timeline-silence" style={{ animationDelay: `${idx * 15}ms` }}>
-                <div className="timeline-marker" />
-                <div className="timeline-body">
-                  <div className="timeline-meta">
-                    <strong>⏸ Silencio · {item.data.duration_seconds.toFixed(1)}s</strong>
-                    <span>
-                      {formatTime(item.data.start)} → {formatTime(item.data.end)}
-                    </span>
-                  </div>
-                  <div className="timeline-text timeline-silence-text">
-                    Umbral: {item.data.threshold_seconds}s
+            )}
+            {filteredTimeline.map((item, idx) =>
+              item.kind === "segment" ? (
+                <div
+                  key={`s-${item.data.key}`}
+                  className="timeline-item timeline-segment"
+                  style={{ animationDelay: `${idx * 15}ms` }}
+                >
+                  <div className="timeline-marker" />
+                  <div className="timeline-body">
+                    <div className="timeline-meta">
+                      <strong>{item.data.speaker_name}</strong>
+                      <span>{formatTime(item.data.audio_capture_time)}</span>
+                    </div>
+                    <div className="timeline-text">{item.data.text}</div>
                   </div>
                 </div>
-              </div>
-            ),
-          )}
-        </div>
+              ) : (
+                <div
+                  key={`d-${item.data.key}`}
+                  className="timeline-item timeline-silence"
+                  style={{ animationDelay: `${idx * 15}ms` }}
+                >
+                  <div className="timeline-marker" />
+                  <div className="timeline-body">
+                    <div className="timeline-meta">
+                      <strong>⏸ Silencio · {item.data.duration_seconds.toFixed(1)}s</strong>
+                      <span>
+                        {formatTime(item.data.start)} → {formatTime(item.data.end)}
+                      </span>
+                    </div>
+                    <div className="timeline-text timeline-silence-text">
+                      Umbral: {item.data.threshold_seconds}s
+                    </div>
+                  </div>
+                </div>
+              ),
+            )}
+          </div>
+        )}
       </div>
     </>
   );

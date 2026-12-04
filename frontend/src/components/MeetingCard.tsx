@@ -27,15 +27,25 @@ export function MeetingCard({ summary, live, onClick }: Props) {
   const lastSpeaker = live?.lastSpeaker ?? summary.last_speaker;
   const lastText = live?.lastText ?? summary.last_text;
 
+  const scheduledEnd = new Date(summary.scheduled_end).getTime();
+  const isWithinWindow = now < scheduledEnd;
+
+  // La reunión sigue marcada como "active", pero ya pasó su hora programada de fin
+  const isExpired = summary.status === "active" && !isWithinWindow;
+
   const secondsSinceLast = lastSegmentAt
     ? (now - new Date(lastSegmentAt).getTime()) / 1000
     : null;
+
+  // Solo marcamos silencio si está activa, no ha expirado y estamos dentro de la ventana programada
   const isSilentNow =
+    !isExpired &&
     summary.status === "active" &&
+    isWithinWindow &&
     secondsSinceLast !== null &&
     secondsSinceLast >= SILENCE_THRESHOLD_SEC;
 
-  const isInactive = summary.status !== "active";
+  const isInactive = summary.status !== "active" || isExpired;
 
   return (
     <div
@@ -47,7 +57,7 @@ export function MeetingCard({ summary, live, onClick }: Props) {
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4 }}>
         <div style={{ fontWeight: 700, fontSize: 16 }}>{summary.nrc}</div>
-        <StatusBadge status={summary.status} silent={isSilentNow} />
+        <StatusBadge status={summary.status} silent={isSilentNow} expired={isExpired} />
       </div>
       <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>
         {summary.teacher_name}
@@ -76,19 +86,55 @@ export function MeetingCard({ summary, live, onClick }: Props) {
           Silencio hace {formatDuration(secondsSinceLast)}
         </div>
       )}
+      {isExpired && (
+        <div style={{ marginTop: 8, fontSize: 12, color: "#64748b" }}>
+          Sesión finalizada
+        </div>
+      )}
     </div>
   );
 }
 
-function StatusBadge({ status, silent }: { status: MeetingSummary["status"]; silent: boolean }) {
+function StatusBadge({
+  status,
+  silent,
+  expired,
+}: {
+  status: MeetingSummary["status"];
+  silent: boolean;
+  expired: boolean;
+}) {
+  if (expired) {
+    return (
+      <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 12, background: "#e2e8f0", color: "#475569", fontWeight: 600 }}>
+        EXPIRADA
+      </span>
+    );
+  }
   if (status === "active" && silent) {
-    return <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 12, background: "#fef3c7", color: "#92400e", fontWeight: 600 }}>SILENCIO</span>;
+    return (
+      <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 12, background: "#fef3c7", color: "#92400e", fontWeight: 600 }}>
+        SILENCIO
+      </span>
+    );
   }
   if (status === "active") {
-    return <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 12, background: "#dcfce7", color: "#166534", fontWeight: 600 }}>ACTIVA</span>;
+    return (
+      <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 12, background: "#dcfce7", color: "#166534", fontWeight: 600 }}>
+        ACTIVA
+      </span>
+    );
   }
   if (status === "finished") {
-    return <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 12, background: "#e2e8f0", color: "#475569", fontWeight: 600 }}>FINALIZADA</span>;
+    return (
+      <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 12, background: "#e2e8f0", color: "#475569", fontWeight: 600 }}>
+        FINALIZADA
+      </span>
+    );
   }
-  return <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 12, background: "#e2e8f0", color: "#475569", fontWeight: 600 }}>{status.toUpperCase()}</span>;
+  return (
+    <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 12, background: "#e2e8f0", color: "#475569", fontWeight: 600 }}>
+      {status.toUpperCase()}
+    </span>
+  );
 }

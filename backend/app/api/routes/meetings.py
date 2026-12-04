@@ -105,6 +105,7 @@ class MeetingSummaryOut(BaseModel):
     last_text: str | None
     seconds_since_last_segment: float | None
     is_silent_now: bool
+    is_expired: bool
 
 
 @router.get("/summary", response_model=list[MeetingSummaryOut])
@@ -159,13 +160,21 @@ async def meetings_summary(
         dead_count, total_silence = dead_stats.get(m.id, (0, 0.0))
         last_seg = last_segments.get(m.id)
 
+        # ¿Estamos aún dentro de la ventana programada?
+        is_within_window = now < m.scheduled_end
+
         seconds_since = None
         is_silent_now = False
+        is_expired = False
+
+        if m.status == MeetingStatus.ACTIVE and not is_within_window:
+            is_expired = True
+
         if last_seg is not None:
             seconds_since = (now - last_seg.audio_capture_time).total_seconds()
-            # Solo marcamos silencio si la reunión está activa y el umbral se supera
             is_silent_now = (
                 m.status == MeetingStatus.ACTIVE
+                and is_within_window
                 and seconds_since >= silence_threshold_seconds
             )
 
@@ -187,6 +196,7 @@ async def meetings_summary(
                 last_text=last_seg.text if last_seg else None,
                 seconds_since_last_segment=seconds_since,
                 is_silent_now=is_silent_now,
+                is_expired=is_expired,
             )
         )
 

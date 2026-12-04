@@ -1,5 +1,5 @@
-// frontend/src/hooks/useMeetingDetail.ts
 import { useEffect, useMemo, useState } from "react";
+import { useEventsStream } from "../context/useEventsStream";
 import type { DeadTimeView, SegmentView, TimelineItem } from "../types/history";
 
 const API = "http://localhost:8000";
@@ -22,24 +22,19 @@ interface HistoryResponse {
 }
 
 interface Params {
-  meetingUuid: string;       // para el REST
-  externalMeetingId: string; // para el WebSocket
+  meetingUuid: string;
+  externalMeetingId: string;
 }
 
 export function useMeetingDetail({ meetingUuid, externalMeetingId }: Params) {
+  const { subscribe, connected } = useEventsStream();
   const [segments, setSegments] = useState<SegmentView[]>([]);
   const [deadTimes, setDeadTimes] = useState<DeadTimeView[]>([]);
-  const [loadedMeetingUuid, setLoadedMeetingUuid] = useState<string | null>(null);
-  const [live, setLive] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const loading = Boolean(meetingUuid) && loadedMeetingUuid !== meetingUuid;
-
-  // 1. Cargar histórico REST usando el UUID
+  // 1. Histórico REST
   useEffect(() => {
-    if (!meetingUuid) return;
-
     let cancelled = false;
-
     (async () => {
       try {
         const res = await fetch(`${API}/api/meetings/${meetingUuid}/history`);
@@ -66,66 +61,49 @@ export function useMeetingDetail({ meetingUuid, externalMeetingId }: Params) {
       } catch (e) {
         console.error("History fetch failed", e);
       } finally {
-        if (!cancelled) {
-          setLoadedMeetingUuid(meetingUuid);
-        }
+        if (!cancelled) setLoading(false);
       }
     })();
-
     return () => {
       cancelled = true;
     };
   }, [meetingUuid]);
 
-  // 2. Suscribirse al WS filtrando por externalMeetingId
+  // 2. Suscripción al stream compartido (sin abrir nuevo WS)
   useEffect(() => {
-    if (!externalMeetingId) return;
-
-    const ws = new WebSocket("ws://localhost:8000/ws/events/all");
-    ws.onopen = () => setLive(true);
-    ws.onclose = () => setLive(false);
-    ws.onerror = () => setLive(false);
-    ws.onmessage = (e) => {
-      try {
-        const event = JSON.parse(e.data);
-        if (event.meeting_id !== externalMeetingId) return;
-
-        if (event.type === "segment") {
-          const key = event.data.segment_id;
-          setSegments((prev) => {
-            if (prev.some((s) => s.key === key)) return prev;
-            return [
-              ...prev,
-              {
-                key,
-                speaker_name: event.data.speaker_name,
-                text: event.data.text,
-                audio_capture_time: event.data.audio_capture_time,
-              },
-            ];
-          });
-        } else if (event.type === "dead_time") {
-          const key = `${event.data.start}|${event.data.duration_seconds}`;
-          setDeadTimes((prev) => {
-            if (prev.some((d) => d.key === key)) return prev;
-            return [
-              ...prev,
-              {
-                key,
-                start: event.data.start,
-                end: event.data.end,
-                duration_seconds: event.data.duration_seconds,
-                threshold_seconds: event.data.threshold_seconds,
-              },
-            ];
-          });
-        }
-      } catch {
-        // ignorar
+    return subscribe(externalMeetingId, (event) => {
+      if (event.type === "segment") {
+        const key = event.data.segment_id;
+        setSegments((prev) => {
+          if (prev.some((s) => s.key === key)) return prev;
+          return [
+            ...prev,
+            {
+              key,
+              speaker_name: event.data.speaker_name,
+              text: event.data.text,
+              audio_capture_time: event.data.audio_capture_time,
+            },
+          ];
+        });
+      } else if (event.type === "dead_time") {
+        const key = `${event.data.start}|${event.data.duration_seconds}`;
+        setDeadTimes((prev) => {
+          if (prev.some((d) => d.key === key)) return prev;
+          return [
+            ...prev,
+            {
+              key,
+              start: event.data.start,
+              end: event.data.end,
+              duration_seconds: event.data.duration_seconds,
+              threshold_seconds: event.data.threshold_seconds,
+            },
+          ];
+        });
       }
-    };
-    return () => ws.close();
-  }, [externalMeetingId]);
+    });
+  }, [externalMeetingId, subscribe]);
 
   const timeline = useMemo<TimelineItem[]>(() => {
     const items: TimelineItem[] = [
@@ -136,5 +114,5 @@ export function useMeetingDetail({ meetingUuid, externalMeetingId }: Params) {
     return items;
   }, [segments, deadTimes]);
 
-  return { segments, deadTimes, timeline, loading, live };
+  return { segments, deadTimes, timeline, loading, live: connected };
 }

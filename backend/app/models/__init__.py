@@ -1,16 +1,27 @@
 # backend/app/models/__init__.py
 from app.models.dead_time_db import DeadTimeEventDB
+from app.models.evaluation import (
+    Evaluation,
+    EvaluationLevel,
+    EvaluationScore,
+    FinalLevel,
+)
 from app.models.meeting import Meeting, MeetingStatus
+from app.models.rubric import RubricCriterion, RubricTemplate
 from app.models.transcript import DeadTimeEvent, TranscriptSegment
 from app.models.transcript_db import TranscriptSegmentDB
 
 __all__ = [
-    # Pydantic
-    "TranscriptSegment",
     "DeadTimeEvent",
-    # ORM
+    "DeadTimeEventDB",
+    "Evaluation",
+    "EvaluationLevel",
+    "EvaluationScore",
+    "FinalLevel",
     "Meeting",
     "MeetingStatus",
+    "RubricCriterion",
+    "RubricTemplate",
+    "TranscriptSegment",
     "TranscriptSegmentDB",
-    "DeadTimeEventDB",
 ]

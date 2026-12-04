@@ -1,6 +1,6 @@
 // frontend/src/components/MeetingGrid.tsx
 import { useState } from "react";
-import { useAggregatedStream } from "../hooks/useAggregatedStream";
+import { useEventsStream } from "../context/useEventsStream";
 import { useMeetingsSummary } from "../hooks/useMeetingsSummary";
 import type { MeetingSummary } from "../types/meeting";
 import { MeetingCard } from "./MeetingCard";
@@ -8,7 +8,7 @@ import { MeetingDetailPanel } from "./MeetingDetailPanel";
 
 export function MeetingGrid() {
   const { summary, loading, error } = useMeetingsSummary();
-  const { states, connected } = useAggregatedStream();
+  const { deltas, connected } = useEventsStream();
   const [selected, setSelected] = useState<MeetingSummary | null>(null);
 
   if (loading) {
@@ -42,7 +42,7 @@ export function MeetingGrid() {
             <MeetingCard
               key={m.id}
               summary={m}
-              live={states.get(m.workiq_meeting_id ?? "")}
+              live={deltas.get(m.workiq_meeting_id ?? "")}
               onClick={() => setSelected(m)}
             />
           ))}
@@ -50,7 +50,11 @@ export function MeetingGrid() {
       )}
 
       {selected && (
-        <MeetingDetailPanel meeting={selected} onClose={() => setSelected(null)} />
+        <MeetingDetailPanel
+          key={selected.id}
+          meeting={selected}
+          onClose={() => setSelected(null)}
+        />
       )}
     </>
   );

@@ -18,6 +18,7 @@ export interface MeetingSummary {
   last_text: string | null;
   seconds_since_last_segment: number | null;
   is_silent_now: boolean;
+  is_expired: boolean;
 }
 
 /** Delta acumulado de eventos WS recibidos desde que se abrió la conexión. */
