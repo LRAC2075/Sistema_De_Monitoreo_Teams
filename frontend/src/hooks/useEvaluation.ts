@@ -4,6 +4,11 @@ import type { Evaluation, RubricTemplate } from "../types/rubric";
 
 const API = "http://localhost:8000";
 
+function authHeaders(): Record<string, string> {
+  const token = sessionStorage.getItem("smt_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export function useEvaluation(meetingUuid: string) {
   const [template, setTemplate] = useState<RubricTemplate | null>(null);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
@@ -16,8 +21,8 @@ export function useEvaluation(meetingUuid: string) {
     (async () => {
       try {
         const [tplRes, evRes] = await Promise.all([
-          fetch(`${API}/api/rubric/templates/active`),
-          fetch(`${API}/api/meetings/${meetingUuid}/evaluation`),
+          fetch(`${API}/api/rubric/templates/active`, { headers: authHeaders() }),
+          fetch(`${API}/api/meetings/${meetingUuid}/evaluation`, { headers: authHeaders() }),
         ]);
         if (!tplRes.ok) throw new Error(`Template HTTP ${tplRes.status}`);
         const tpl = (await tplRes.json()) as RubricTemplate;
@@ -50,7 +55,7 @@ export function useEvaluation(meetingUuid: string) {
       try {
         const res = await fetch(`${API}/api/meetings/${meetingUuid}/evaluation`, {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...authHeaders() },
           body: JSON.stringify(payload),
         });
         if (!res.ok) throw new Error(`Save HTTP ${res.status}: ${await res.text()}`);

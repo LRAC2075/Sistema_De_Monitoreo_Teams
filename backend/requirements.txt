@@ -1,4 +1,3 @@
-# backend/requirements.txt
 fastapi
 uvicorn[standard]
 redis
@@ -7,3 +6,7 @@ sqlalchemy[asyncio]
 asyncpg
 psycopg2-binary
 alembic
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+email-validator

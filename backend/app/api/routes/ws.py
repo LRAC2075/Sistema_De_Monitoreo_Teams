@@ -5,12 +5,28 @@ import logging
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from redis.asyncio import Redis
 
+from app.security.jwt import decode_token
+
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+# Función auxiliar
+async def _validate_ws_token(websocket: WebSocket) -> bool:
+    token = websocket.query_params.get("token")
+    if not token:
+        await websocket.close(code=4401)  # 4401 = Unauthorized
+        return False
+    payload = decode_token(token)
+    if payload is None:
+        await websocket.close(code=4401)
+        return False
+    return True
 
 @router.websocket("/ws/events/all")
 async def all_events_stream(websocket: WebSocket):
     """Stream multiplexado: recibe eventos de TODAS las reuniones activas."""
+    if not await _validate_ws_token(websocket):
+        return
     await websocket.accept()
     redis: Redis = websocket.app.state.redis
     pubsub = redis.pubsub()
@@ -43,6 +59,8 @@ async def all_events_stream(websocket: WebSocket):
 
 @router.websocket("/ws/meetings/{meeting_id}")
 async def meeting_stream(websocket: WebSocket, meeting_id: str):
+    if not await _validate_ws_token(websocket):
+        return
     await websocket.accept()
     redis: Redis = websocket.app.state.redis
     pubsub = redis.pubsub()

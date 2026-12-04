@@ -10,6 +10,7 @@ from app.models.meeting import Meeting, MeetingStatus
 from app.models.rubric import RubricCriterion, RubricTemplate
 from app.models.transcript import DeadTimeEvent, TranscriptSegment
 from app.models.transcript_db import TranscriptSegmentDB
+from app.models.user import User, UserRole
 
 __all__ = [
     "DeadTimeEvent",
@@ -24,4 +25,6 @@ __all__ = [
     "RubricTemplate",
     "TranscriptSegment",
     "TranscriptSegmentDB",
+    "User",
+    "UserRole"
 ]

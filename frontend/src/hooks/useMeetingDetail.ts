@@ -1,3 +1,4 @@
+// frontend/src/hooks/useMeetingDetail.ts
 import { useEffect, useMemo, useState } from "react";
 import { useEventsStream } from "../context/useEventsStream";
 import type { DeadTimeView, SegmentView, TimelineItem } from "../types/history";
@@ -37,7 +38,10 @@ export function useMeetingDetail({ meetingUuid, externalMeetingId }: Params) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${API}/api/meetings/${meetingUuid}/history`);
+        const token = sessionStorage.getItem("smt_token");
+        const res = await fetch(`${API}/api/meetings/${meetingUuid}/history`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as HistoryResponse;
         if (cancelled) return;

@@ -2,6 +2,7 @@
 import uuid
 from datetime import datetime, timezone
 
+from app.security.deps import require_user
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import func, select
@@ -12,7 +13,11 @@ from app.models.dead_time_db import DeadTimeEventDB
 from app.models.meeting import Meeting, MeetingStatus
 from app.models.transcript_db import TranscriptSegmentDB
 
-router = APIRouter(prefix="/api/meetings", tags=["meetings"])
+router = APIRouter(
+    prefix="/api/meetings",
+    tags=["meetings"],
+    dependencies=[Depends(require_user)],  # protege TODO el router
+)
 
 
 class MeetingOut(BaseModel):

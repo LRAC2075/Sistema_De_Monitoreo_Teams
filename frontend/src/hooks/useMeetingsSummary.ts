@@ -11,9 +11,13 @@ export function useMeetingsSummary() {
 
   useEffect(() => {
     let cancelled = false;
+
     (async () => {
       try {
-        const res = await fetch(`${API}/api/meetings/summary`);
+        const token = sessionStorage.getItem("smt_token");
+        const res = await fetch(`${API}/api/meetings/summary`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as MeetingSummary[];
         if (!cancelled) setSummary(data);
@@ -23,6 +27,7 @@ export function useMeetingsSummary() {
         if (!cancelled) setLoading(false);
       }
     })();
+
     return () => {
       cancelled = true;
     };

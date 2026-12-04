@@ -28,7 +28,8 @@ export function EventsStreamProvider({ children }: { children: React.ReactNode }
   );
 
   useEffect(() => {
-    const ws = new WebSocket(WS_URL);
+    const token = sessionStorage.getItem("smt_token") ?? "";
+    const ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(token)}`);
     ws.onopen = () => setConnected(true);
     ws.onclose = () => setConnected(false);
     ws.onerror = () => setConnected(false);

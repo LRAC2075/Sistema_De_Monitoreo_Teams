@@ -15,6 +15,8 @@ from app.models.evaluation import (
     FinalLevel,
 )
 from app.models.rubric import RubricCriterion, RubricTemplate
+from app.models.user import User
+from app.security.deps import require_evaluator
 
 router = APIRouter(prefix="/api", tags=["rubric"])
 
@@ -75,7 +77,7 @@ class ScoreIn(BaseModel):
 
 
 class EvaluationIn(BaseModel):
-    evaluator_name: str
+    evaluator_name: str | None = None
     evaluator_id: str | None = None
     positives: str | None = None
     improvements: str | None = None
@@ -101,10 +103,14 @@ def compute_points(level: EvaluationLevel, max_points: float) -> float:
 
 def compute_final_level(score: float, max_score: float) -> FinalLevel:
     pct = (score / max_score) * 100 if max_score > 0 else 0
-    if pct >= 96: return FinalLevel.EXCELENTE
-    if pct >= 85: return FinalLevel.BUENO
-    if pct >= 74: return FinalLevel.ACEPTABLE
-    if pct >= 63: return FinalLevel.INSUFICIENTE
+    if pct >= 96:
+        return FinalLevel.EXCELENTE
+    if pct >= 85:
+        return FinalLevel.BUENO
+    if pct >= 74:
+        return FinalLevel.ACEPTABLE
+    if pct >= 63:
+        return FinalLevel.INSUFICIENTE
     return FinalLevel.DEFICIENTE
 
 
@@ -113,7 +119,9 @@ def compute_final_level(score: float, max_score: float) -> FinalLevel:
 @router.get("/rubric/templates/active", response_model=TemplateOut)
 async def active_template(db: AsyncSession = Depends(get_db)):
     result = await db.execute(
-        select(RubricTemplate).where(RubricTemplate.is_active == True).order_by(RubricTemplate.created_at.desc())
+        select(RubricTemplate)
+        .where(RubricTemplate.is_active == True)
+        .order_by(RubricTemplate.created_at.desc())
     )
     template = result.scalar_one_or_none()
     if not template:
@@ -121,27 +129,19 @@ async def active_template(db: AsyncSession = Depends(get_db)):
     return template
 
 
-@router.get("/meetings/{meeting_id}/evaluation", response_model=EvaluationOut)
-async def get_evaluation(meeting_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(
-        select(Evaluation).where(Evaluation.meeting_id == meeting_id)
-    )
-    evaluation = result.scalar_one_or_none()
-    if not evaluation:
-        raise HTTPException(status_code=404, detail="Evaluation not found")
-    return evaluation
-
-
 @router.put("/meetings/{meeting_id}/evaluation", response_model=EvaluationOut)
 async def upsert_evaluation(
     meeting_id: uuid.UUID,
     payload: EvaluationIn,
     db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_evaluator),
 ):
     """Crea o actualiza la evaluación de una reunión (idempotente)."""
     # 1. Template activo
     tpl_result = await db.execute(
-        select(RubricTemplate).where(RubricTemplate.is_active == True).order_by(RubricTemplate.created_at.desc())
+        select(RubricTemplate)
+        .where(RubricTemplate.is_active == True)
+        .order_by(RubricTemplate.created_at.desc())
     )
     template = tpl_result.scalar_one_or_none()
     if not template:
@@ -180,6 +180,7 @@ async def upsert_evaluation(
         )
 
     final_level = compute_final_level(total, template.max_score)
+    evaluator_name = payload.evaluator_name or getattr(user, "full_name", None) or getattr(user, "email", "Evaluador")
 
     # 5. ¿Existe ya una evaluación? Actualizar o crear
     existing_result = await db.execute(
@@ -191,8 +192,8 @@ async def upsert_evaluation(
         evaluation = Evaluation(
             meeting_id=meeting_id,
             template_id=template.id,
-            evaluator_name=payload.evaluator_name,
-            evaluator_id=payload.evaluator_id,
+            evaluator_name=evaluator_name,
+            evaluator_id=payload.evaluator_id or str(getattr(user, "id", "")),
             positives=payload.positives,
             improvements=payload.improvements,
             observations=payload.observations,
@@ -202,8 +203,8 @@ async def upsert_evaluation(
         )
         db.add(evaluation)
     else:
-        evaluation.evaluator_name = payload.evaluator_name
-        evaluation.evaluator_id = payload.evaluator_id
+        evaluation.evaluator_name = evaluator_name
+        evaluation.evaluator_id = payload.evaluator_id or evaluation.evaluator_id
         evaluation.positives = payload.positives
         evaluation.improvements = payload.improvements
         evaluation.observations = payload.observations
@@ -216,4 +217,18 @@ async def upsert_evaluation(
 
     await db.commit()
     await db.refresh(evaluation)
+    return evaluation
+
+@router.get("/meetings/{meeting_id}/evaluation", response_model=EvaluationOut)
+async def get_evaluation(
+    meeting_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_evaluator),
+):
+    result = await db.execute(
+        select(Evaluation).where(Evaluation.meeting_id == meeting_id)
+    )
+    evaluation = result.scalar_one_or_none()
+    if not evaluation:
+        raise HTTPException(status_code=404, detail="Evaluation not found")
     return evaluation
