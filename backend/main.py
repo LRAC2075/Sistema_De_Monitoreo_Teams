@@ -2,7 +2,7 @@
 import logging
 from contextlib import asynccontextmanager
 
-from app.api.routes import auth, dev, meetings, rubric, ws
+from app.api.routes import auth, dashboard, dev, meetings, rubric, ws
 from app.config import settings
 from app.services.orchestrator import Orchestrator
 from app.services.rubric_seed import seed_rubric_template
@@ -60,6 +60,7 @@ app.include_router(ws.router)
 app.include_router(dev.router)
 app.include_router(meetings.router)
 app.include_router(rubric.router)
+app.include_router(dashboard.router)
 
 @app.get("/")
 def root():

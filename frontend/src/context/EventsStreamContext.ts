@@ -24,9 +24,20 @@ export type WireEvent =
       };
     };
 
+export interface RecentEvent {
+  key: string;
+  type: "segment" | "dead_time";
+  meeting_id: string;
+  at: string;
+  speaker?: string;
+  text?: string;
+  duration?: number;
+}
+
 export interface EventsStreamValue {
   connected: boolean;
   deltas: Map<string, MeetingLiveDelta>;
+  recentEvents: RecentEvent[];
   subscribe: (meetingId: string, cb: (e: WireEvent) => void) => () => void;
 }
 
