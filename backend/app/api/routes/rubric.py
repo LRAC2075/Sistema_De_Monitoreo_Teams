@@ -16,9 +16,13 @@ from app.models.evaluation import (
 )
 from app.models.rubric import RubricCriterion, RubricTemplate
 from app.models.user import User
-from app.security.deps import require_evaluator
+from app.security.deps import require_evaluator, require_user
 
-router = APIRouter(prefix="/api", tags=["rubric"])
+router = APIRouter(
+    prefix="/api",
+    tags=["rubric"],
+    dependencies=[Depends(require_user)],   # ← todos requieren auth
+)
 
 
 # --- Schemas ---

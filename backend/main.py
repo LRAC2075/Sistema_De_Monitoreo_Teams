@@ -1,9 +1,11 @@
 # main.py
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
 from app.api.routes import auth, dashboard, dev, meetings, rubric, ws
 from app.config import settings
+from app.services.meeting_scheduler import scheduler_loop
 from app.services.orchestrator import Orchestrator
 from app.services.rubric_seed import seed_rubric_template
 from app.services.seed import seed_dev_meetings
@@ -36,9 +38,17 @@ async def lifespan(app: FastAPI):
     await orchestrator.start()
     app.state.orchestrator = orchestrator
 
+    scheduler_task = asyncio.create_task(scheduler_loop(), name="meeting-scheduler")
+    app.state.scheduler_task = scheduler_task
+
     try:
         yield
     finally:
+        scheduler_task.cancel()
+        try:
+            await scheduler_task
+        except asyncio.CancelledError:
+            pass
         await orchestrator.stop()
         await redis.aclose()
         logger.info("Shutdown complete")

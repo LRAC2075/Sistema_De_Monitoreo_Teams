@@ -5,6 +5,7 @@ import type { MeetingSummary } from "../types/meeting";
 import { RubricTab } from "./RubricTab";
 import { SilenceDistribution } from "./SilenceDistribution";
 import { StatCard } from "./StatCard";
+import { useAuth } from "../context/useAuth";
 
 type Tab = "all" | "segments" | "silences" | "rubric";
 
@@ -27,6 +28,8 @@ interface Props {
 export function MeetingDetailPanel({ meeting, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("all");
   const meetingId = meeting.workiq_meeting_id;
+  const { user } = useAuth();
+  const canEvaluate = user?.role === "admin" || user?.role === "evaluador";
 
   const { timeline, deadTimes, loading, live } = useMeetingDetail({
     meetingUuid: meeting.id,
@@ -123,22 +126,16 @@ export function MeetingDetailPanel({ meeting, onClose }: Props) {
 
         {/* Tabs */}
         <div className="detail-tabs">
-          <button className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>
-            Todo ({sessionTimeline.length})
-          </button>
-          <button className={tab === "segments" ? "active" : ""} onClick={() => setTab("segments")}>
-            Transcripción
-          </button>
-          <button className={tab === "silences" ? "active" : ""} onClick={() => setTab("silences")}>
-            Silencios ({deadTimes.length})
-          </button>
-          <button className={tab === "rubric" ? "active" : ""} onClick={() => setTab("rubric")}>
-            Rúbrica
-          </button>
+          <button className={tab === "all" ? "active" : ""} onClick={() => setTab("all")}>Todo ({timeline.length})</button>
+          <button className={tab === "segments" ? "active" : ""} onClick={() => setTab("segments")}>Transcripción</button>
+          <button className={tab === "silences" ? "active" : ""} onClick={() => setTab("silences")}>Silencios ({deadTimes.length})</button>
+          {canEvaluate && (  // ← condicional
+            <button className={tab === "rubric" ? "active" : ""} onClick={() => setTab("rubric")}>Rúbrica</button>
+          )}
         </div>
 
         {/* Cuerpo condicional */}
-        {tab === "rubric" ? (
+        {tab === "rubric" && canEvaluate ? (
           <RubricTab meetingUuid={meeting.id} />
         ) : (
           <div className="timeline">

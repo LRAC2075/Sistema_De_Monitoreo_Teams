@@ -1,14 +1,13 @@
 # backend/app/security/deps.py
 import uuid
 
+from app.db.session import get_db
+from app.models.user import User, UserRole
+from app.security.jwt import decode_token
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.db.session import get_db
-from app.models.user import User, UserRole
-from app.security.jwt import decode_token
 
 bearer_scheme = HTTPBearer(auto_error=False)
 

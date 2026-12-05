@@ -8,6 +8,10 @@ interface Props {
   summary: MeetingSummary;
   live: MeetingLiveDelta | undefined;
   onClick: () => void;
+  canManage: boolean;
+  onEdit: (m: MeetingSummary) => void;
+  onDelete: (m: MeetingSummary) => void;
+  onTransition: (m: MeetingSummary, newStatus: "active" | "finished") => void;
 }
 
 function formatDuration(seconds: number): string {
@@ -17,7 +21,15 @@ function formatDuration(seconds: number): string {
   return `${m}m ${s}s`;
 }
 
-export function MeetingCard({ summary, live, onClick }: Props) {
+export function MeetingCard({
+  summary,
+  live,
+  onClick,
+  canManage,
+  onEdit,
+  onDelete,
+  onTransition,
+}: Props) {
   const now = useNow(3000);
 
   const segmentCount = summary.segment_count + (live?.segmentCount ?? 0);
@@ -59,6 +71,28 @@ export function MeetingCard({ summary, live, onClick }: Props) {
         <div style={{ fontWeight: 700, fontSize: 16 }}>{summary.nrc}</div>
         <StatusBadge status={summary.status} silent={isSilentNow} expired={isExpired} />
       </div>
+
+      {canManage && (
+        <div className="card-admin-actions" onClick={(e) => e.stopPropagation()}>
+          {summary.status === "scheduled" && (
+            <button
+              className="card-icon-btn success"
+              title="Iniciar ahora"
+              onClick={(e) => { e.stopPropagation(); onTransition(summary, "active"); }}
+            >▶</button>
+          )}
+          {summary.status === "active" && (
+            <button
+              className="card-icon-btn"
+              title="Finalizar ahora"
+              onClick={(e) => { e.stopPropagation(); onTransition(summary, "finished"); }}
+            >⏹</button>
+          )}
+          <button className="card-icon-btn" title="Editar" onClick={(e) => { e.stopPropagation(); onEdit(summary); }}>✎</button>
+          <button className="card-icon-btn danger" title="Eliminar" onClick={(e) => { e.stopPropagation(); onDelete(summary); }}>🗑</button>
+        </div>
+      )}
+
       <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>
         {summary.teacher_name}
         {summary.course_name && <> · {summary.course_name}</>}
@@ -110,6 +144,9 @@ function StatusBadge({
         EXPIRADA
       </span>
     );
+  }
+  if (status === "scheduled") {
+    return <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 12, background: "#dbeafe", color: "#1e40af", fontWeight: 600 }}>PROGRAMADA</span>;
   }
   if (status === "active" && silent) {
     return (
