@@ -2,11 +2,11 @@
 import os
 from logging.config import fileConfig
 
+import app.models  # noqa: F401
 from alembic import context
 
 # Importa la Base y TODOS los modelos para que Alembic los detecte
 from app.db.base import Base
-import app.models  # noqa: F401
 from sqlalchemy import engine_from_config, pool
 
 # Asegúrate de importar cada módulo de modelos que crees:

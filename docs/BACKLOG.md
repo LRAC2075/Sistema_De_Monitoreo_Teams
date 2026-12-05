@@ -43,66 +43,66 @@ se marcan al hacer commit del hito completo.
 - [x] Cálculo de score y nivel final (excelente/bueno/aceptable/insuficiente/deficiente)
 - [x] Pestaña "Rúbrica" en el panel con formulario interactivo y preview en vivo
 
----
-
-## 🚧 En curso
-
 ### Fase 4 — Autenticación y autorización
 **Objetivo**: proteger todos los endpoints y WebSockets con JWT. Preparar la
 transición a Entra ID sin rehacer el frontend.
 
-- [ ] Modelo `User` (id, email, hashed_password, role, is_active, created_at)
-- [ ] Migración Alembic
-- [ ] `app/security/jwt.py` (crear/validar tokens, HS256 con `SECRET_KEY`)
-- [ ] `app/security/deps.py` (`require_user`, `require_role`)
-- [ ] `app/api/routes/auth.py`:
-  - [ ] `POST /api/auth/login` (email + password → JWT)
-  - [ ] `GET /api/auth/me` (usuario actual)
-  - [ ] `POST /api/auth/register` (solo admin)
-- [ ] Seed de admin inicial (`admin@senati.local` / password temporal)
-- [ ] Proteger endpoints REST con `Depends(require_user)`
-- [ ] Proteger WebSockets: validar `?token=` antes del `accept()`
-- [ ] Roles: `admin`, `monitor`, `evaluador`
+- [x] Modelo `User` (id, email, hashed_password, role, is_active, created_at)
+- [x] Migración Alembic
+- [x] `app/security/jwt.py` (crear/validar tokens, HS256 con `SECRET_KEY`)
+- [x] `app/security/deps.py` (`require_user`, `require_role`)
+- [x] `app/api/routes/auth.py`:
+  - [x] `POST /api/auth/login` (email + password → JWT)
+  - [x] `GET /api/auth/me` (usuario actual)
+  - [x] `POST /api/auth/register` (solo admin)
+- [x] Seed de admin inicial (`admin@senati.local` / password temporal)
+- [x] Proteger endpoints REST con `Depends(require_user)`
+- [x] Proteger WebSockets: validar `?token=` antes del `accept()`
+- [x] Roles: `admin`, `monitor`, `evaluador`
   - `admin`: gestiona usuarios + todo
   - `monitor`: lectura de todo
   - `evaluador`: lectura + crear/editar evaluaciones
-- [ ] Frontend:
-  - [ ] Página `/login`
-  - [ ] `AuthContext` (token en `sessionStorage`, user, login/logout)
-  - [ ] `<ProtectedRoute>` que redirige a `/login`
-  - [ ] Header con nombre de usuario y "Cerrar sesión"
-  - [ ] `Authorization: Bearer` en todos los fetch
-  - [ ] `?token=` en URLs de WebSocket
+- [x] Frontend:
+  - [x] Página `/login`
+  - [x] `AuthContext` (token en `sessionStorage`, user, login/logout)
+  - [x] `<ProtectedRoute>` que redirige a `/login`
+  - [x] Header con nombre de usuario y "Cerrar sesión"
+  - [x] `Authorization: Bearer` en todos los fetch
+  - [x] `?token=` en URLs de WebSocket
 
 **Criterio de cierre**: acceder a `http://localhost:5173` sin sesión redirige a
 `/login`; tras login, todo funciona como antes; sin token, los endpoints
 devuelven 401.
 
----
-
-## 🗺️ Planificado
-
 ### Fase 5 — Dashboard ejecutivo
 Vista de resumen que se muestra al inicio, antes del grid de reuniones.
 
-- [ ] Endpoint `GET /api/dashboard/overview`:
-  - [ ] Reuniones activas ahora, finalizadas hoy, programadas
-  - [ ] Top 5 docentes por tiempo de silencio acumulado hoy
-  - [ ] Promedio de score de rúbricas por docente (últimos 30 días)
-  - [ ] Alertas: clases con silencio > umbral crítico (ej. 2 min)
-- [ ] Endpoint `GET /api/dashboard/timeseries?date=YYYY-MM-DD`:
-  - [ ] Silencios por hora del día (para gráfico de barras)
-- [ ] Frontend:
-  - [ ] Componente `<DashboardOverview>` con tarjetas KPI
-  - [ ] Gráfico de barras (usar `recharts` o SVG puro)
-  - [ ] Tabla de ranking de docentes
-  - [ ] Navegación entre Dashboard ↔ Grid
+- [x] Endpoint `GET /api/dashboard/overview`:
+  - [x] Reuniones activas ahora, finalizadas hoy, programadas
+  - [x] Top 5 docentes por tiempo de silencio acumulado hoy
+  - [x] Promedio de score de rúbricas por docente (últimos 30 días)
+  - [x] Alertas: clases con silencio > umbral crítico (ej. 2 min)
+- [x] Endpoint `GET /api/dashboard/timeseries?date=YYYY-MM-DD`:
+  - [x] Silencios por hora del día (para gráfico de barras)
+- [x] Frontend:
+  - [x] Componente `<DashboardOverview>` con tarjetas KPI
+  - [x] Gráfico de barras (usar `recharts` o SVG puro)
+  - [x] Tabla de ranking de docentes
+  - [x] Navegación entre Dashboard ↔ Grid
+
+---
+
+## 🚧 En curso
 
 ### Fase 6 — CRUD de reuniones + carga CSV
 - [ ] Endpoints `POST/PUT/DELETE /api/meetings` (rol admin)
 - [ ] Endpoint `POST /api/meetings/import` (CSV con columnas: NRC, docente, curso, inicio, fin)
 - [ ] Frontend: modal "Nueva reunión" y "Importar CSV"
 - [ ] Validación: solapamiento de horarios por docente
+
+---
+
+## 🗺️ Planificado
 
 ### Fase 7 — Alertas en vivo
 - [ ] Sistema de notificaciones en el backend:
