@@ -3,8 +3,9 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from app.api.routes import auth, dashboard, dev, meetings, rubric, ws
+from app.api.routes import alerts, auth, dashboard, dev, meetings, rubric, ws
 from app.config import settings
+from app.services.alert_watchdog import AlertWatchdog
 from app.services.meeting_scheduler import scheduler_loop
 from app.services.orchestrator import Orchestrator
 from app.services.rubric_seed import seed_rubric_template
@@ -38,6 +39,17 @@ async def lifespan(app: FastAPI):
     await orchestrator.start()
     app.state.orchestrator = orchestrator
 
+    watchdog = AlertWatchdog(redis)
+    await watchdog.start()
+    app.state.alert_watchdog = watchdog
+
+    async def on_segment(external_id: str) -> None:
+        uuid_ = await orchestrator._resolve_meeting_uuid(external_id)
+        if uuid_:
+            watchdog.reset_meeting(uuid_)
+
+    orchestrator.on_segment = on_segment
+
     scheduler_task = asyncio.create_task(scheduler_loop(), name="meeting-scheduler")
     app.state.scheduler_task = scheduler_task
 
@@ -51,6 +63,7 @@ async def lifespan(app: FastAPI):
             pass
         await orchestrator.stop()
         await redis.aclose()
+        await watchdog.stop()
         logger.info("Shutdown complete")
 
 
@@ -71,6 +84,8 @@ app.include_router(dev.router)
 app.include_router(meetings.router)
 app.include_router(rubric.router)
 app.include_router(dashboard.router)
+app.include_router(alerts.router)
+
 
 @app.get("/")
 def root():

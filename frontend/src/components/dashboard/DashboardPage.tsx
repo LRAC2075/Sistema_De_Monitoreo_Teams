@@ -1,5 +1,6 @@
 // frontend/src/components/dashboard/DashboardPage.tsx
 import { useDashboard } from "../../hooks/useDashboard";
+import { AlertHistory } from "../alerts/AlertHistory";
 import { BarChart } from "./BarChart";
 import { DonutChart } from "./DonutChart";
 import { KpiCard } from "./KpiCard";
@@ -42,7 +43,7 @@ export function DashboardPage() {
         <KpiCard
           icon="📊" label="Cumplimiento"
           value={`${overview.avg_score_pct >= 74 ? "Bueno" : "Por mejorar"}`}
-          hint={`Umbral aceptable: 74%`}
+          hint="Umbral aceptable: 74%"
           gradient="linear-gradient(135deg, #10b981, #34d399)"
         />
       </div>
@@ -53,6 +54,8 @@ export function DashboardPage() {
       </div>
 
       <LiveTicker />
+
+      <AlertHistory />
 
       <Ranking data={ranking} />
     </div>

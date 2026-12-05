@@ -3,7 +3,7 @@ import asyncio
 import json
 import logging
 import uuid
-from typing import Optional
+from typing import Awaitable, Callable, Optional
 
 from redis.asyncio import Redis
 from redis.asyncio.client import PubSub
@@ -27,6 +27,7 @@ class Orchestrator:
         self._pubsub: Optional[PubSub] = None
         # Cache: workiq_meeting_id (string) -> UUID interno
         self._meeting_cache: dict[str, uuid.UUID] = {}
+        self.on_segment: Optional[Callable[[str], Awaitable[None]]] = None
 
     async def start(self) -> None:
         self._pubsub = self.redis.pubsub()
@@ -106,6 +107,13 @@ class Orchestrator:
             await self._persist(external_id, segment, event)
         except Exception:
             logger.exception("Persistence failed for %s", external_id)
+
+        # 3. Notificar al watchdog tras persistir el segmento
+        if segment is not None and self.on_segment is not None:
+            try:
+                await self.on_segment(external_id)
+            except Exception:
+                logger.exception("on_segment callback failed")
 
     async def _persist(
         self,

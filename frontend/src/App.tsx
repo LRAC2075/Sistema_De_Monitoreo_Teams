@@ -7,6 +7,8 @@ import { EventsStreamProvider } from "./context/EventsStreamProvider";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { MeetingGrid } from "./components/MeetingGrid";
 import { DashboardPage } from "./components/dashboard/DashboardPage";
+import { AlertsProvider } from "./context/AlertsProvider";
+import { AlertToast } from "./components/alerts/AlertToast";
 
 import "./App.css";
 
@@ -17,7 +19,9 @@ function App() {
     <AuthProvider>
       <ProtectedRoute>
         <EventsStreamProvider>
-          <AppShell />
+          <AlertsProvider>
+            <AppShell />
+          </AlertsProvider>
         </EventsStreamProvider>
       </ProtectedRoute>
     </AuthProvider>
@@ -58,6 +62,7 @@ function AppShell() {
       </header>
 
       {view === "dashboard" ? <DashboardPage /> : <MeetingGrid />}
+      <AlertToast />
     </div>
   );
 }

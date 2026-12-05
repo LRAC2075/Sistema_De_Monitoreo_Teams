@@ -27,6 +27,7 @@ async def _authenticate_ws(websocket: WebSocket) -> dict[str, Any] | None:
         await websocket.close(code=4001, reason="Authentication timeout")
         return None
     except WebSocketDisconnect:
+        logger.info("WS closed before auth (likely HMR)")
         return None
     except Exception:
         await websocket.close(code=4001, reason="Invalid authentication payload")

@@ -90,29 +90,25 @@ Vista de resumen que se muestra al inicio, antes del grid de reuniones.
   - [x] Tabla de ranking de docentes
   - [x] Navegación entre Dashboard ↔ Grid
 
+### Fase 6 — CRUD de reuniones + carga CSV
+- [x] Endpoints `POST/PUT/DELETE /api/meetings` (rol admin)
+- [x] Endpoint `POST /api/meetings/import` (CSV con columnas: NRC, docente, curso, inicio, fin)
+- [x] Frontend: modal "Nueva reunión" y "Importar CSV"
+- [x] Validación: solapamiento de horarios por docente
+
+### Fase 7 — Alertas en vivo
+- [x] Sistema de notificaciones en el backend:
+  - [x] Detectar silencio > umbral crítico por reunión
+  - [x] Publicar en canal `alerts:all` de Redis
+  - [x] WebSocket `/ws/alerts` (solo monitor/admin)
+- [x] Frontend:
+  - [x] Toast/banner cuando llega una alerta
+  - [x] Sonido opcional (configurable)
+  - [x] Historial de alertas del día
+
 ---
 
 ## 🚧 En curso
-
-### Fase 6 — CRUD de reuniones + carga CSV
-- [ ] Endpoints `POST/PUT/DELETE /api/meetings` (rol admin)
-- [ ] Endpoint `POST /api/meetings/import` (CSV con columnas: NRC, docente, curso, inicio, fin)
-- [ ] Frontend: modal "Nueva reunión" y "Importar CSV"
-- [ ] Validación: solapamiento de horarios por docente
-
----
-
-## 🗺️ Planificado
-
-### Fase 7 — Alertas en vivo
-- [ ] Sistema de notificaciones en el backend:
-  - [ ] Detectar silencio > umbral crítico por reunión
-  - [ ] Publicar en canal `alerts:all` de Redis
-  - [ ] WebSocket `/ws/alerts` (solo monitor/admin)
-- [ ] Frontend:
-  - [ ] Toast/banner cuando llega una alerta
-  - [ ] Sonido opcional (configurable)
-  - [ ] Historial de alertas del día
 
 ### Fase 8 — Despliegue Cloudflare
 - [ ] Repo remoto (GitHub/GitLab) con `.gitignore` auditado
@@ -127,6 +123,10 @@ Vista de resumen que se muestra al inicio, antes del grid de reuniones.
   - [ ] DNS: `api.tudominio.com`, `ws.tudominio.com`
   - [ ] **Access Policy** en Zero Trust (Google/GitHub login) para el piloto
 - [ ] Verificación: login, WebSocket persistente, carga de rúbrica
+
+---
+
+## 🗺️ Planificado
 
 ### Fase 9 — Integración Work IQ real (bloqueada externamente)
 Requiere que TI de SENATI habilite `EnableWorkIQTranscriptAccess` y
